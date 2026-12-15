@@ -1,6 +1,6 @@
 # Restos
 
-Trouver les bons restaurants d'une ville ou d'un quartier : l'appli récupère tous les restaurants **notés 4,5 ou plus** (réglable avec `MIN_RATING` dans `config.js`) de la zone (via Google Places) et permet de les filtrer par cuisine, note, nombre d'avis et prix.
+Trouver les bons restaurants d'une ville ou d'un quartier : l'appli récupère tous les restaurants **notés 4,5 ou plus** (réglable avec `MIN_RATING` dans `config.js`) de la zone (via Google Places) et permet de les filtrer par cuisine, note, nombre d'avis, prix et vente à emporter.
 
 Page statique, hébergée sur GitHub Pages : <https://poundawan.github.io/Restos/>
 
@@ -23,7 +23,7 @@ Page statique, hébergée sur GitHub Pages : <https://poundawan.github.io/Restos
 
 ### Ce que coûte une recherche
 
-Comme l'appli demande la note, le nombre d'avis et le prix, chaque requête est facturée au tarif **Text Search Enterprise** : **1 000 requêtes gratuites par mois**, puis 35 $ les 1 000 (grille Google de décembre 2026, voir <https://developers.google.com/maps/billing-and-pricing/pricing>).
+Comme l'appli demande la note, le nombre d'avis, le prix et l'option « à emporter », chaque requête est facturée au tarif **Text Search Enterprise + Atmosphere** : **1 000 requêtes gratuites par mois**, puis 40 $ les 1 000 (grille Google de décembre 2026, voir <https://developers.google.com/maps/billing-and-pricing/pricing>).
 
 - Un quartier demande en général quelques requêtes à une vingtaine.
 - Une ville entière comme Lyon peut en demander plusieurs centaines : l'appli s'arrête à **60 requêtes par recherche** (`MAX_REQUESTS` dans `config.js`) et indique alors des résultats partiels. Mieux vaut chercher quartier par quartier.

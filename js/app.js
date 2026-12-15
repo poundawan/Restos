@@ -6,7 +6,7 @@ import { sweep } from "./sweep.js";
 const $ = (id) => document.getElementById(id);
 const LYON = { lat: 45.764, lng: 4.8357 };
 const FIELDS = ["id", "displayName", "rating", "userRatingCount", "priceLevel", "primaryType",
-  "location", "formattedAddress", "googleMapsURI"];
+  "location", "formattedAddress", "googleMapsURI", "hasTakeout"];
 
 const MIN_RATING = config.MIN_RATING ?? 4;
 // Google n'accepte minRating que par pas de 0,5 et arrondit au-dessus : on lui envoie
@@ -43,6 +43,7 @@ function readFilters() {
     minReviews: Math.max(0, Number($("minReviews").value) || 0),
     prices,
     includeNoPrice: $("includeNoPrice").checked,
+    takeoutOnly: $("takeoutOnly").checked,
   };
 }
 
@@ -106,7 +107,8 @@ function render() {
     a.addEventListener("click", (e) => e.stopPropagation());
     const meta = document.createElement("span");
     meta.className = "meta";
-    meta.textContent = `${r.cuisine} · ${euros(r.price)} · ${r.address}`;
+    meta.textContent = [r.cuisine, euros(r.price), r.takeout ? "à emporter" : null, r.address]
+      .filter(Boolean).join(" · ");
     const score = document.createElement("span");
     score.className = "score";
     score.textContent = `★ ${fmtRating(r.rating)}`;
@@ -169,6 +171,7 @@ function toResto(p) {
     lng: p.location?.lng() ?? null,
     address: p.formattedAddress ?? "",
     url: p.googleMapsURI ?? "",
+    takeout: p.hasTakeout ?? null,
   };
 }
 
@@ -266,7 +269,7 @@ function bindControls() {
     $("minRatingOut").textContent = fmtRating(Number($("minRating").value));
     render();
   });
-  for (const id of ["minReviews", "includeNoPrice", "sort"]) $(id).addEventListener("input", render);
+  for (const id of ["minReviews", "includeNoPrice", "takeoutOnly", "sort"]) $(id).addEventListener("input", render);
   for (const c of document.querySelectorAll('input[name="price"]')) c.addEventListener("change", render);
   $("clearCuisines").addEventListener("click", () => { state.cuisines.clear(); renderCuisines(); render(); });
   $("stop").addEventListener("click", () => { state.stopRequested = true; });

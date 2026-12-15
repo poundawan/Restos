@@ -8,15 +8,15 @@ import {
   sortRestos,
 } from "../js/filters.js";
 
-const r = (id, cuisine, rating, reviews, price) => ({
-  id, name: id, cuisine, rating, reviews, price,
+const r = (id, cuisine, rating, reviews, price, takeout = null) => ({
+  id, name: id, cuisine, rating, reviews, price, takeout,
   lat: 0, lng: 0, address: "", url: "",
 });
 
 const restos = [
-  r("a", "Italien", 4.6, 300, 2),
+  r("a", "Italien", 4.6, 300, 2, true),
   r("b", "Japonais", 4.2, 50, null),
-  r("c", "Italien", 4.8, 20, 3),
+  r("c", "Italien", 4.8, 20, 3, false),
   r("d", "Autre", 4.0, 1000, 1),
 ];
 
@@ -26,6 +26,7 @@ const base = () => ({
   minReviews: 0,
   prices: new Set(),
   includeNoPrice: true,
+  takeoutOnly: false,
 });
 
 test("cuisineLabel traduit les types Google connus", () => {
@@ -96,4 +97,13 @@ test("sortRestos trie par note puis avis sans modifier l'entrée", () => {
 test("sortRestos trie par avis et par nom", () => {
   assert.deepEqual(sortRestos(restos, "reviews").map((x) => x.id), ["d", "a", "b", "c"]);
   assert.deepEqual(sortRestos(restos, "name").map((x) => x.id), ["a", "b", "c", "d"]);
+});
+
+test("applyFilters : « à emporter » ne garde que les restaurants qui le proposent", () => {
+  const f = { ...base(), takeoutOnly: true };
+  assert.deepEqual(applyFilters(restos, f).map((x) => x.id), ["a"]);
+});
+
+test("applyFilters : sans l'option, l'info à emporter (connue ou non) ne filtre rien", () => {
+  assert.equal(applyFilters(restos, { ...base(), takeoutOnly: false }).length, 4);
 });

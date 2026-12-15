@@ -35,9 +35,9 @@ const url = `http://localhost:${server.address().port}/`;
 // Faux Google Maps : juste ce que app.js utilise.
 const FAKE_GOOGLE = `(() => {
   const PLACES = [
-    { id: "a", displayName: "Trattoria", rating: 4.6, userRatingCount: 300, priceLevel: "MODERATE", primaryType: "italian_restaurant", lat: 45.75, lng: 4.85, formattedAddress: "1 rue A", googleMapsURI: "https://maps.google.com/?cid=1" },
+    { id: "a", displayName: "Trattoria", rating: 4.6, userRatingCount: 300, priceLevel: "MODERATE", hasTakeout: true, primaryType: "italian_restaurant", lat: 45.75, lng: 4.85, formattedAddress: "1 rue A", googleMapsURI: "https://maps.google.com/?cid=1" },
     { id: "b", displayName: "Sushi Bar", rating: 4.2, userRatingCount: 50, primaryType: "japanese_restaurant", lat: 45.76, lng: 4.86, formattedAddress: "2 rue B", googleMapsURI: "https://maps.google.com/?cid=2" },
-    { id: "c", displayName: "Chez Test", rating: 4.8, userRatingCount: 20, priceLevel: "EXPENSIVE", primaryType: "restaurant", lat: 45.77, lng: 4.87, formattedAddress: "3 rue C", googleMapsURI: "https://maps.google.com/?cid=3" },
+    { id: "c", displayName: "Chez Test", rating: 4.8, userRatingCount: 20, priceLevel: "EXPENSIVE", hasTakeout: false, primaryType: "restaurant", lat: 45.77, lng: 4.87, formattedAddress: "3 rue C", googleMapsURI: "https://maps.google.com/?cid=3" },
   ];
   const ll = (a, b) => ({ lat: () => a, lng: () => b });
   class Map { getBounds() { return { toJSON: () => ({ south: 45.7, west: 4.8, north: 45.8, east: 4.9 }) }; } panTo() {} fitBounds() {} setCenter() {} setZoom() {} }
@@ -110,6 +110,11 @@ try {
       await p.uncheck("#includeNoPrice");
       assert.equal(await p.locator("#list li").count(), 2);
       await p.check("#includeNoPrice");
+      assert.ok(req.fields.includes("hasTakeout"), "champ hasTakeout non demandé à Google");
+      await p.check("#takeoutOnly");
+      assert.deepEqual(await p.locator("#list li .name").allTextContents(), ["Trattoria"]);
+      assert.match(await p.textContent("#list li .meta"), /à emporter/);
+      await p.uncheck("#takeoutOnly");
       assert.equal(await p.textContent("#list li:first-child .name"), "Chez Test");
     } else if (mode === "error") {
       await p.waitForSelector("#status.error", { timeout: 5000 });

@@ -39,6 +39,7 @@ export function applyFilters(restos, f) {
     if (f.cuisines.size && !f.cuisines.has(r.cuisine)) return false;
     if (r.rating < f.minRating) return false;
     if (r.reviews < f.minReviews) return false;
+    if (f.takeoutOnly && r.takeout !== true) return false;
     if (r.price == null) return f.includeNoPrice;
     return f.prices.size === 0 || f.prices.has(r.price);
   });
