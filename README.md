@@ -1,8 +1,8 @@
 # Restos
 
-Trouver les bons restaurants d'une ville ou d'un quartier : l'appli récupère tous les restaurants **notés 4 ou plus** de la zone (via Google Places) et permet de les filtrer par cuisine, note, nombre d'avis et prix.
+Trouver les bons restaurants d'une ville ou d'un quartier : l'appli récupère tous les restaurants **notés 4,5 ou plus** (réglable avec `MIN_RATING` dans `config.js`) de la zone (via Google Places) et permet de les filtrer par cuisine, note, nombre d'avis et prix.
 
-Page statique, hébergée sur GitHub Pages : <https://poundawan.github.io/restos/>
+Page statique, hébergée sur GitHub Pages : <https://poundawan.github.io/Restos/>
 
 ## Utilisation
 

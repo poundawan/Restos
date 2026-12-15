@@ -8,6 +8,12 @@ const LYON = { lat: 45.764, lng: 4.8357 };
 const FIELDS = ["id", "displayName", "rating", "userRatingCount", "priceLevel", "primaryType",
   "location", "formattedAddress", "googleMapsURI"];
 
+const MIN_RATING = config.MIN_RATING ?? 4;
+// Google n'accepte minRating que par pas de 0,5 et arrondit au-dessus : on lui envoie
+// le pas inférieur (4,4 → 4) et on applique le seuil exact nous-mêmes.
+const GOOGLE_MIN_RATING = Math.floor(MIN_RATING * 2) / 2;
+const MIN_LABEL = String(MIN_RATING).replace(".", ",");
+
 const state = {
   restos: [],
   cuisines: new Set(),
@@ -171,7 +177,7 @@ async function searchBox(b) {
     textQuery: "restaurant",
     includedType: "restaurant",
     useStrictTypeFiltering: true,
-    minRating: 4,
+    minRating: GOOGLE_MIN_RATING,
     maxResultCount: 20,
     language: "fr",
     region: "fr",
@@ -195,7 +201,7 @@ async function runSearch(bounds) {
 
   const finish = (items, text, isError = false) => {
     if (gen !== state.generation) return; // une recherche plus récente a pris la main
-    state.restos = items.filter((r) => r.rating >= 4 && r.lat != null);
+    state.restos = items.filter((r) => r.rating >= MIN_RATING && r.lat != null);
     $("stop").hidden = true;
     renderCuisines();
     render();
@@ -210,9 +216,9 @@ async function runSearch(bounds) {
         if (gen === state.generation) setStatus(`${plural(found, "restaurant")} trouvé${found > 1 ? "s" : ""} · ${plural(requests, "requête")}…`);
       },
     });
-    const n = res.items.length;
-    let text = `${plural(n, "restaurant")} noté${n > 1 ? "s" : ""} 4 ou plus · ${plural(res.requests, "requête")}.`;
-    if (!n) text = "Aucun restaurant noté 4 ou plus dans cette zone.";
+    const n = res.items.filter((r) => r.rating >= MIN_RATING && r.lat != null).length;
+    let text = `${plural(n, "restaurant")} noté${n > 1 ? "s" : ""} ${MIN_LABEL} ou plus · ${plural(res.requests, "requête")}.`;
+    if (!n) text = `Aucun restaurant noté ${MIN_LABEL} ou plus dans cette zone.`;
     else if (res.cancelled) text = `Recherche arrêtée : ${text}`;
     else if (res.partial) text = `Zone trop grande : résultats partiels (${text}) Zoomez pour compléter.`;
     finish(res.items, text);
@@ -271,6 +277,9 @@ function bindControls() {
 }
 
 async function main() {
+  const slider = $("minRating");
+  slider.min = slider.value = MIN_RATING;
+  $("minRatingOut").textContent = fmtRating(MIN_RATING);
   bindControls();
   render();
   if (!config.GOOGLE_MAPS_API_KEY) {

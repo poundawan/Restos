@@ -45,7 +45,7 @@ const FAKE_GOOGLE = `(() => {
   class PinElement { constructor() { this.element = document.createElement("div"); } }
   function PlaceAutocompleteElement() { return document.createElement("div"); }
   const twenty = (n) => Array.from({ length: 20 }, (_, i) => ({
-    id: "s" + n + "-" + i, displayName: "Saturé " + n + "-" + i, rating: i === 0 ? 3.9 : 4.3,
+    id: "s" + n + "-" + i, displayName: "Saturé " + n + "-" + i, rating: i === 0 ? 3.9 : 4.6,
     userRatingCount: 10, primaryType: "restaurant", lat: 45.75, lng: 4.85, formattedAddress: "", googleMapsURI: "",
   }));
   const one = (id, name) => [{ id, displayName: name, rating: 4.5, userRatingCount: 10, primaryType: "restaurant", lat: 45.75, lng: 4.85, formattedAddress: "", googleMapsURI: "" }];
@@ -71,6 +71,8 @@ const errors = [];
 try {
   const page = await browser.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/config.js", (r) =>
+    r.fulfill({ contentType: "text/javascript", body: 'export const GOOGLE_MAPS_API_KEY = "";' }));
   await page.goto(url);
   await page.waitForSelector("#key-missing", { state: "visible", timeout: 5000 });
   for (const sel of ["#minRating", "#minReviews", "#search-area", "#place-input", "#sort"]) {
@@ -86,7 +88,7 @@ try {
     p.on("pageerror", (e) => errs.push(e.message));
     await p.addInitScript((m) => { window.__mode = m; }, mode);
     await p.route("**/config.js", (r) =>
-      r.fulfill({ contentType: "text/javascript", body: 'export const GOOGLE_MAPS_API_KEY = "TEST"; export const MAX_REQUESTS = 3;' }));
+      r.fulfill({ contentType: "text/javascript", body: 'export const GOOGLE_MAPS_API_KEY = "TEST"; export const MAX_REQUESTS = 3; export const MIN_RATING = 4.5;' }));
     await p.route("https://maps.googleapis.com/**", (r) =>
       r.fulfill({ contentType: "text/javascript", body: FAKE_GOOGLE }));
     await p.route("https://fonts.googleapis.com/**", (r) => r.fulfill({ contentType: "text/css", body: "" }));
@@ -94,24 +96,27 @@ try {
     await p.waitForFunction(() => !document.getElementById("search-area").disabled, null, { timeout: 5000 });
     await p.click("#search-area");
     if (mode === "ok") {
-      await p.waitForFunction(() => document.querySelectorAll("#list li").length === 3, null, { timeout: 5000 });
+      await p.waitForFunction(() => /notés/.test(document.getElementById("status").textContent), null, { timeout: 5000 });
+      assert.equal(await p.locator("#list li").count(), 2, "le resto noté 4,2 doit être écarté");
       const req = await p.evaluate(() => window.__req);
-      assert.equal(req.minRating, 4);
       assert.deepEqual(req.locationRestriction, { south: 45.7, west: 4.8, north: 45.8, east: 4.9 });
-      assert.match(await p.textContent("#status"), /3 restaurants notés 4 ou plus/);
-      assert.equal(await p.locator("#cuisines input").count(), 3);
+      assert.match(await p.textContent("#status"), /2 restaurants notés 4,5 ou plus/);
+      assert.equal(await p.inputValue("#minRating"), "4.5");
+      assert.equal(req.minRating, 4.5);
+      assert.equal(await p.locator("#cuisines input").count(), 2);
       await p.fill("#minReviews", "100");
       assert.equal(await p.locator("#list li").count(), 1);
       await p.fill("#minReviews", "0");
       await p.uncheck("#includeNoPrice");
       assert.equal(await p.locator("#list li").count(), 2);
+      await p.check("#includeNoPrice");
       assert.equal(await p.textContent("#list li:first-child .name"), "Chez Test");
     } else if (mode === "error") {
       await p.waitForSelector("#status.error", { timeout: 5000 });
       assert.match(await p.textContent("#status"), /quota dépassé/);
       assert.ok(await p.locator("#list li").count() > 0, "résultats déjà obtenus perdus après l'erreur");
     } else if (mode === "empty") {
-      await p.waitForFunction(() => /Aucun restaurant noté 4 ou plus/.test(document.getElementById("status").textContent), null, { timeout: 5000 });
+      await p.waitForFunction(() => /Aucun restaurant noté 4,5 ou plus/.test(document.getElementById("status").textContent), null, { timeout: 5000 });
     } else if (mode === "capped") {
       await p.waitForFunction(() => /Zone trop grande/.test(document.getElementById("status").textContent), null, { timeout: 5000 });
       assert.equal(await p.evaluate(() => window.__calls), 3, "plafond MAX_REQUESTS de config.js non respecté, ou saturation mal détectée");
