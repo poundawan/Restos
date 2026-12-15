@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Restos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Restos</h1>
+    <div class="zone">
+      <div id="place-input" class="place-input" aria-label="Ville ou quartier"></div>
+      <button id="search-area" type="button" disabled>Chercher dans cette zone</button>
+      <button id="stop" type="button" hidden>Arrêter</button>
+    </div>
+  </header>
+
+  <div id="key-missing" class="notice" hidden>
+    <strong>Clé Google manquante.</strong>
+    Renseigne <code>GOOGLE_MAPS_API_KEY</code> dans <code>config.js</code> (voir le README), puis recharge la page.
+  </div>
+  <p id="status" class="status" role="status" aria-live="polite">Choisis une ville ou un quartier, ou cadre la carte puis « Chercher dans cette zone ».</p>
+
+  <main class="layout">
+    <details class="filters" open>
+      <summary>Filtres</summary>
+
+      <fieldset>
+        <legend>Note minimale : <output id="minRatingOut">4,0</output></legend>
+        <input id="minRating" type="range" min="4" max="5" step="0.1" value="4">
+      </fieldset>
+
+      <fieldset>
+        <legend><label for="minReviews">Nombre d'avis minimum</label></legend>
+        <input id="minReviews" type="number" min="0" step="10" value="0" inputmode="numeric">
+      </fieldset>
+
+      <fieldset>
+        <legend>Prix</legend>
+        <div class="prices">
+          <label><input type="checkbox" name="price" value="1"> €</label>
+          <label><input type="checkbox" name="price" value="2"> €€</label>
+          <label><input type="checkbox" name="price" value="3"> €€€</label>
+          <label><input type="checkbox" name="price" value="4"> €€€€</label>
+        </div>
+        <label class="nop"><input id="includeNoPrice" type="checkbox" checked> Prix non renseigné</label>
+        <p class="hint">Aucune case de prix cochée = tous les prix.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Cuisine <button id="clearCuisines" type="button" class="link">Toutes</button></legend>
+        <div id="cuisines" class="cuisines"><p class="hint">Les cuisines apparaissent après une recherche.</p></div>
+      </fieldset>
+    </details>
+
+    <section class="results">
+      <div id="map" class="map"></div>
+      <div class="list-head">
+        <span id="count">0 restaurant</span>
+        <label>Trier par
+          <select id="sort">
+            <option value="rating">Note</option>
+            <option value="reviews">Nombre d'avis</option>
+            <option value="name">Nom</option>
+          </select>
+        </label>
+      </div>
+      <ol id="list" class="list"></ol>
+      <p class="credit">Données et carte © Google</p>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
