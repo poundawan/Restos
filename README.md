@@ -9,7 +9,7 @@ Page statique, hébergée sur GitHub Pages : <https://poundawan.github.io/restos
 - Tape une ville ou un quartier : la carte s'y cadre et la recherche démarre.
 - Ou déplace / zoome la carte puis **Chercher dans cette zone**.
 - Les filtres s'appliquent tout de suite, sans nouvelle requête.
-- Une recherche renvoie au plus 20 restaurants chez Google : l'appli découpe la zone en carrés jusqu'à tout couvrir, dans la limite de 150 requêtes. Au-delà, elle signale des résultats partiels : zoome pour compléter.
+- Une recherche renvoie au plus 20 restaurants chez Google : l'appli découpe la zone en carrés jusqu'à tout couvrir, dans la limite de 60 requêtes (réglable dans `config.js`). Au-delà, elle signale des résultats partiels : zoome pour compléter.
 
 ## Mettre en place la clé Google (une fois)
 
@@ -19,7 +19,15 @@ Page statique, hébergée sur GitHub Pages : <https://poundawan.github.io/restos
 4. Restreins la clé :
    - *Restrictions relatives aux applications* : **Sites web**, ajoute `https://poundawan.github.io/*` (et `http://localhost:*/*` pour tester en local).
    - *Restrictions relatives aux API* : uniquement **Maps JavaScript API** et **Places API (New)**.
-5. **Quotas** : fixe un plafond de requêtes par jour pour Places API (New), pour qu'un usage anormal ne coûte rien.
+5. **Quotas** : dans *API et services → Places API (New) → Quotas*, fixe un plafond d'environ **30 requêtes par jour** (« Text Search requests per day »). 30 × 30 jours ≈ 900, sous le quota gratuit mensuel.
+
+### Ce que coûte une recherche
+
+Comme l'appli demande la note, le nombre d'avis et le prix, chaque requête est facturée au tarif **Text Search Enterprise** : **1 000 requêtes gratuites par mois**, puis 35 $ les 1 000 (grille Google de décembre 2026, voir <https://developers.google.com/maps/billing-and-pricing/pricing>).
+
+- Un quartier demande en général quelques requêtes à une vingtaine.
+- Une ville entière comme Lyon peut en demander plusieurs centaines : l'appli s'arrête à **60 requêtes par recherche** (`MAX_REQUESTS` dans `config.js`) et indique alors des résultats partiels. Mieux vaut chercher quartier par quartier.
+- La barre d'état affiche le nombre de requêtes utilisées à chaque recherche.
 6. Colle la clé dans `config.js` :
 
    ```js

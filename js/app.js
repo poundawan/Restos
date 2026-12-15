@@ -1,5 +1,5 @@
 // Branchement Google Maps + interface. La logique testable vit dans filters.js et sweep.js.
-import { GOOGLE_MAPS_API_KEY } from "../config.js";
+import * as config from "../config.js";
 import { cuisineLabel, priceFromLevel, cuisinesOf, applyFilters, sortRestos } from "./filters.js";
 import { sweep } from "./sweep.js";
 
@@ -159,8 +159,8 @@ function toResto(p) {
     reviews: p.userRatingCount ?? 0,
     price: priceFromLevel(p.priceLevel ?? null),
     cuisine: cuisineLabel(p.primaryType ?? null),
-    lat: p.location.lat(),
-    lng: p.location.lng(),
+    lat: p.location?.lat() ?? null,
+    lng: p.location?.lng() ?? null,
     address: p.formattedAddress ?? "",
     url: p.googleMapsURI ?? "",
   };
@@ -178,7 +178,9 @@ async function searchBox(b) {
     locationRestriction: b,
     fields: FIELDS,
   });
-  return (places ?? []).filter((p) => p.location && (p.rating ?? 0) >= 4).map(toResto);
+  // Pas de filtrage ici : sweep compare le nombre brut de résultats à 20 pour détecter une zone saturée.
+  // Les notes < 4 (rares, Google applique déjà minRating) sont écartées par le filtre de note.
+  return (places ?? []).map(toResto);
 }
 
 async function runSearch(bounds) {
@@ -193,7 +195,7 @@ async function runSearch(bounds) {
 
   const finish = (items, text, isError = false) => {
     if (gen !== state.generation) return; // une recherche plus récente a pris la main
-    state.restos = items;
+    state.restos = items.filter((r) => r.rating >= 4 && r.lat != null);
     $("stop").hidden = true;
     renderCuisines();
     render();
@@ -202,6 +204,7 @@ async function runSearch(bounds) {
 
   try {
     const res = await sweep(bounds, searchBox, {
+      maxRequests: config.MAX_REQUESTS ?? 60,
       isCancelled: () => gen !== state.generation || state.stopRequested,
       onProgress: ({ requests, found }) => {
         if (gen === state.generation) setStatus(`${plural(found, "restaurant")} trouvé${found > 1 ? "s" : ""} · ${plural(requests, "requête")}…`);
@@ -270,13 +273,13 @@ function bindControls() {
 async function main() {
   bindControls();
   render();
-  if (!GOOGLE_MAPS_API_KEY) {
+  if (!config.GOOGLE_MAPS_API_KEY) {
     $("key-missing").hidden = false;
     setStatus("En attente de la clé Google.");
     return;
   }
   try {
-    await loadGoogle(GOOGLE_MAPS_API_KEY);
+    await loadGoogle(config.GOOGLE_MAPS_API_KEY);
     const { Map } = await google.maps.importLibrary("maps");
     ({ Place } = await google.maps.importLibrary("places"));
     ({ AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker"));

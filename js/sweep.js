@@ -22,16 +22,16 @@ export async function sweep(bounds, search, opts = {}) {
   } = opts;
 
   const found = new Map();
-  const stack = [{ bounds, depth: 0 }];
+  const queue = [{ bounds, depth: 0 }]; // largeur d'abord : un balayage plafonné reste homogène
   let requests = 0;
   let partial = false;
   let cancelled = false;
 
-  while (stack.length) {
+  while (queue.length) {
     if (isCancelled()) { cancelled = true; break; }
     if (requests >= maxRequests) { partial = true; break; }
 
-    const { bounds: b, depth } = stack.pop();
+    const { bounds: b, depth } = queue.shift();
     requests++;
     let results;
     try {
@@ -46,7 +46,7 @@ export async function sweep(bounds, search, opts = {}) {
 
     if (results.length >= saturation) {
       if (depth < maxDepth) {
-        for (const q of splitBounds(b).reverse()) stack.push({ bounds: q, depth: depth + 1 });
+        for (const q of splitBounds(b)) queue.push({ bounds: q, depth: depth + 1 });
       } else {
         partial = true;
       }

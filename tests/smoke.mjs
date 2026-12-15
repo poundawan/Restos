@@ -44,10 +44,22 @@ const FAKE_GOOGLE = `(() => {
   class AdvancedMarkerElement { constructor(o) { Object.assign(this, o); } addListener() {} }
   class PinElement { constructor() { this.element = document.createElement("div"); } }
   function PlaceAutocompleteElement() { return document.createElement("div"); }
+  const twenty = (n) => Array.from({ length: 20 }, (_, i) => ({
+    id: "s" + n + "-" + i, displayName: "Saturé " + n + "-" + i, rating: i === 0 ? 3.9 : 4.3,
+    userRatingCount: 10, primaryType: "restaurant", lat: 45.75, lng: 4.85, formattedAddress: "", googleMapsURI: "",
+  }));
+  const one = (id, name) => [{ id, displayName: name, rating: 4.5, userRatingCount: 10, primaryType: "restaurant", lat: 45.75, lng: 4.85, formattedAddress: "", googleMapsURI: "" }];
+  window.__calls = 0;
   const Place = { searchByText: async (req) => {
     window.__req = req;
-    if (window.__mode === "error") throw new Error("quota dépassé");
-    return { places: PLACES.map((p) => ({ ...p, location: ll(p.lat, p.lng) })) };
+    const n = ++window.__calls;
+    const m = window.__mode;
+    let out = PLACES;
+    if (m === "error") { if (n === 1) out = twenty(n); else throw new Error("quota dépassé"); }
+    if (m === "empty") out = [];
+    if (m === "capped") out = twenty(n);
+    if (m === "race") { if (n === 1) { await new Promise((r) => setTimeout(r, 400)); out = one("lent", "Lente"); } else out = one("rapide", "Rapide"); }
+    return { places: out.map((p) => ({ ...p, location: ll(p.lat, p.lng) })) };
   } };
   const libs = { maps: { Map }, places: { Place, PlaceAutocompleteElement }, marker: { AdvancedMarkerElement, PinElement } };
   window.google = { maps: { importLibrary: async (n) => libs[n] } };
@@ -68,13 +80,13 @@ try {
   console.log("smoke: OK");
 
   // --- Scénario avec un faux Google : recherche, filtres, erreur ---
-  for (const mode of ["ok", "error"]) {
+  for (const mode of ["ok", "error", "empty", "capped", "race"]) {
     const p = await browser.newPage();
     const errs = [];
     p.on("pageerror", (e) => errs.push(e.message));
     await p.addInitScript((m) => { window.__mode = m; }, mode);
     await p.route("**/config.js", (r) =>
-      r.fulfill({ contentType: "text/javascript", body: 'export const GOOGLE_MAPS_API_KEY = "TEST";' }));
+      r.fulfill({ contentType: "text/javascript", body: 'export const GOOGLE_MAPS_API_KEY = "TEST"; export const MAX_REQUESTS = 3;' }));
     await p.route("https://maps.googleapis.com/**", (r) =>
       r.fulfill({ contentType: "text/javascript", body: FAKE_GOOGLE }));
     await p.route("https://fonts.googleapis.com/**", (r) => r.fulfill({ contentType: "text/css", body: "" }));
@@ -94,9 +106,20 @@ try {
       await p.uncheck("#includeNoPrice");
       assert.equal(await p.locator("#list li").count(), 2);
       assert.equal(await p.textContent("#list li:first-child .name"), "Chez Test");
-    } else {
+    } else if (mode === "error") {
       await p.waitForSelector("#status.error", { timeout: 5000 });
       assert.match(await p.textContent("#status"), /quota dépassé/);
+      assert.ok(await p.locator("#list li").count() > 0, "résultats déjà obtenus perdus après l'erreur");
+    } else if (mode === "empty") {
+      await p.waitForFunction(() => /Aucun restaurant noté 4 ou plus/.test(document.getElementById("status").textContent), null, { timeout: 5000 });
+    } else if (mode === "capped") {
+      await p.waitForFunction(() => /Zone trop grande/.test(document.getElementById("status").textContent), null, { timeout: 5000 });
+      assert.equal(await p.evaluate(() => window.__calls), 3, "plafond MAX_REQUESTS de config.js non respecté, ou saturation mal détectée");
+    } else if (mode === "race") {
+      await p.click("#search-area"); // relance pendant que la 1re recherche attend Google
+      await p.waitForTimeout(800);
+      const names = await p.locator("#list li .name").allTextContents();
+      assert.deepEqual(names, ["Rapide"], "l'ancienne recherche a réécrit les résultats");
     }
     assert.deepEqual(errs, [], `erreurs JS (${mode})`);
     await p.close();

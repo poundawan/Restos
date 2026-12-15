@@ -65,6 +65,14 @@ test("le plafond de requêtes arrête le balayage et signale un résultat partie
   assert.equal(res.partial, true);
 });
 
+test("au plafond, le balayage a couvert toute la zone de façon homogène (largeur d'abord)", async () => {
+  const res = await sweep(ZONE, fakeSearch(grid(500)), { maxRequests: 5 });
+  const ne = res.items.filter((p) => p.lat > 0.5 && p.lng > 0.5);
+  const se = res.items.filter((p) => p.lat < 0.5 && p.lng > 0.5);
+  assert.ok(ne.length > 0, "quart nord-est jamais exploré");
+  assert.ok(se.length > 0, "quart sud-est jamais exploré");
+});
+
 test("une zone saturée à la profondeur maximale est signalée partielle", async () => {
   const res = await sweep(ZONE, fakeSearch(grid(50)), { maxDepth: 0 });
   assert.equal(res.requests, 1);
